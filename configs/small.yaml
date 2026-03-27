@@ -1,0 +1,7 @@
+vocab_size: 16000
+seq_len: 128
+n_layers: 6
+d_model: 256
+n_heads: 4
+mlp_ratio: 4.0
+dropout: 0.1

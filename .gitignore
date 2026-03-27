@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+env/
+
+# Local agent/tooling metadata
+.agents/
+.claude/
+docs/
+tests/
+skills-lock.json
+
+# Generated experiment outputs
+results/
+
+# IDE
+.vscode/
+.idea/
+
+# Temp
+*.tmp
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
