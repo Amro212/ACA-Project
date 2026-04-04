@@ -33,9 +33,11 @@ def run_batch_size_sweep(
     for batch_size in batch_sizes:
         try:
             result = executor(batch_size)
-            attempt = {"batch_size": batch_size, "oom": False, **result}
-            max_successful_batch_size = batch_size
+            attempt = {"batch_size": batch_size, **result}
             attempts.append(attempt)
+            if attempt.get("oom", False):
+                break
+            max_successful_batch_size = batch_size
         except RuntimeError as exc:
             if "out of memory" not in str(exc).lower():
                 raise

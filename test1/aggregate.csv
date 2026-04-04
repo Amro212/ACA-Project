@@ -1,0 +1,4 @@
+run_id,timestamp,mode,config_name,batch_size,seq_len,parameter_count,trainable_parameter_count,peak_gpu_memory_allocated_mb,peak_gpu_memory_reserved_mb,average_iteration_time_s,throughput_tokens_per_sec,warmup_steps,measured_steps,oom,device
+754e1998ed99,2026-03-27T21:03:16.757338+00:00,baseline,small,4,128,12963840,12963840,350.092,430.0,0.021461053333193,23857.17010488517,10,30,False,cuda
+cd9578d5c6fe,2026-03-27T21:03:33.859949+00:00,baseline,medium,4,256,58119168,58119168,1481.772,1688.0,0.067793999999958,15104.581526398117,10,30,False,cuda
+021797b73efe,2026-03-27T21:03:50.895079+00:00,baseline,large,2,256,134404608,134404608,2658.573,2874.0,0.10300555333330218,4970.605791935181,10,30,False,cuda

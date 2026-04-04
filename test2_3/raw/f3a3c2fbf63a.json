@@ -1,0 +1,18 @@
+{
+  "run_id": "f3a3c2fbf63a",
+  "timestamp": "2026-03-28T00:14:51.923399+00:00",
+  "mode": "amp_checkpoint",
+  "config_name": "large",
+  "batch_size": 58,
+  "seq_len": 512,
+  "parameter_count": 134601216,
+  "trainable_parameter_count": 134601216,
+  "peak_gpu_memory_allocated_mb": 13683.451,
+  "peak_gpu_memory_reserved_mb": 17026.0,
+  "average_iteration_time_s": 2.346643060000497,
+  "throughput_tokens_per_sec": 12654.67275623661,
+  "warmup_steps": 3,
+  "measured_steps": 5,
+  "oom": false,
+  "device": "cuda"
+}

@@ -1,0 +1,18 @@
+{
+  "run_id": "021797b73efe",
+  "timestamp": "2026-03-27T21:03:50.895079+00:00",
+  "mode": "baseline",
+  "config_name": "large",
+  "batch_size": 2,
+  "seq_len": 256,
+  "parameter_count": 134404608,
+  "trainable_parameter_count": 134404608,
+  "peak_gpu_memory_allocated_mb": 2658.573,
+  "peak_gpu_memory_reserved_mb": 2874.0,
+  "average_iteration_time_s": 0.10300555333330218,
+  "throughput_tokens_per_sec": 4970.605791935181,
+  "warmup_steps": 10,
+  "measured_steps": 30,
+  "oom": false,
+  "device": "cuda"
+}

@@ -16,13 +16,128 @@ def _save_bar_plot(data: pd.Series, title: str, ylabel: str, output_path: Path) 
     plt.close(fig)
 
 
+def _save_max_batch_plot(data: pd.DataFrame, output_path: Path) -> None:
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    positions = list(range(len(data)))
+    bars = ax.bar(positions, data["batch_size"], color="#2a6f97")
+
+    for bar, (_, row) in zip(bars, data.iterrows()):
+        if not row["oom_observed"]:
+            bar.set_hatch("//")
+            bar.set_alpha(0.85)
+        ax.annotate(
+            row["label"],
+            (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+            textcoords="offset points",
+            xytext=(0, -8),
+            ha="center",
+            va="top",
+            fontsize=8,
+            color="white",
+            fontweight="bold",
+        )
+
+    oom_points = data[data["oom_observed"] & data["first_oom_batch_size"].notna()]
+    if not oom_points.empty:
+        ax.scatter(
+            oom_points["plot_position"],
+            oom_points["first_oom_batch_size"],
+            color="#c1121f",
+            marker="x",
+            s=64,
+            label="First OOM batch",
+            zorder=3,
+        )
+        for _, row in oom_points.iterrows():
+            ax.annotate(
+                f"{int(row['first_oom_batch_size'])}",
+                (row["plot_position"], row["first_oom_batch_size"]),
+                textcoords="offset points",
+                xytext=(0, 6),
+                ha="center",
+                fontsize=8,
+                color="#c1121f",
+                fontweight="bold",
+            )
+        ax.legend()
+
+    ax.set_title("Largest Verified Successful Batch Size by Mode")
+    ax.set_ylabel("Batch size")
+    ax.set_xlabel("mode")
+    ax.set_xticks(positions, data.index, rotation=0)
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150)
+    plt.close(fig)
+
+
+def build_successful_run_series(
+    aggregate: pd.DataFrame,
+    *,
+    metric: str,
+    reduction: str,
+) -> pd.Series:
+    successful_runs = aggregate[aggregate["oom"] == False].copy()
+    if successful_runs.empty:
+        return pd.Series(dtype="float64")
+
+    grouped = successful_runs.groupby("mode")[metric]
+    if reduction == "max":
+        series = grouped.max()
+    elif reduction == "mean":
+        series = grouped.mean()
+    else:
+        raise ValueError(f"Unsupported reduction: {reduction}")
+    return series.sort_values()
+
+
+def build_max_batch_plot_data(aggregate: pd.DataFrame) -> pd.DataFrame:
+    successful_runs = aggregate[aggregate["oom"] == False].copy()
+    if successful_runs.empty:
+        return pd.DataFrame(
+            columns=["batch_size", "first_oom_batch_size", "oom_observed", "label", "plot_position"]
+        )
+
+    rows: list[dict] = []
+    for mode in sorted(aggregate["mode"].unique()):
+        mode_successes = successful_runs[successful_runs["mode"] == mode]
+        if mode_successes.empty:
+            continue
+
+        max_success = int(mode_successes["batch_size"].max())
+        mode_ooms = aggregate[
+            (aggregate["mode"] == mode)
+            & (aggregate["oom"] == True)
+            & (aggregate["batch_size"] > max_success)
+        ]
+        first_oom = mode_ooms["batch_size"].min() if not mode_ooms.empty else None
+        oom_observed = first_oom is not None
+        rows.append(
+            {
+                "mode": mode,
+                "batch_size": max_success,
+                "first_oom_batch_size": first_oom,
+                "oom_observed": oom_observed,
+                "label": str(max_success) if oom_observed else f">={max_success}",
+            }
+        )
+
+    plot_data = pd.DataFrame(rows).sort_values(["batch_size", "mode"]).set_index("mode")
+    plot_data["plot_position"] = list(range(len(plot_data)))
+    return plot_data
+
+
 def generate_plots(results_dir: str | Path) -> None:
     results_path = Path(results_dir)
     aggregate = pd.read_csv(results_path / "aggregate.csv")
     plots_dir = results_path / "plots"
     plots_dir.mkdir(parents=True, exist_ok=True)
 
-    memory = aggregate.groupby("mode")["peak_gpu_memory_allocated_mb"].max().sort_values()
+    memory = build_successful_run_series(
+        aggregate,
+        metric="peak_gpu_memory_allocated_mb",
+        reduction="max",
+    )
     _save_bar_plot(
         memory,
         title="Peak GPU Memory by Mode",
@@ -30,7 +145,11 @@ def generate_plots(results_dir: str | Path) -> None:
         output_path=plots_dir / "memory_comparison.png",
     )
 
-    iteration_time = aggregate.groupby("mode")["average_iteration_time_s"].mean().sort_values()
+    iteration_time = build_successful_run_series(
+        aggregate,
+        metric="average_iteration_time_s",
+        reduction="mean",
+    )
     _save_bar_plot(
         iteration_time,
         title="Average Iteration Time by Mode",
@@ -38,12 +157,9 @@ def generate_plots(results_dir: str | Path) -> None:
         output_path=plots_dir / "iteration_time_comparison.png",
     )
 
-    successful_runs = aggregate[aggregate["oom"] == False]
-    max_batch_size = successful_runs.groupby("mode")["batch_size"].max().sort_values()
-    _save_bar_plot(
-        max_batch_size,
-        title="Max Successful Batch Size by Mode",
-        ylabel="Batch size",
+    max_batch_plot_data = build_max_batch_plot_data(aggregate)
+    _save_max_batch_plot(
+        max_batch_plot_data,
         output_path=plots_dir / "max_batch_size_comparison.png",
     )
 
