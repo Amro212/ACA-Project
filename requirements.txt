@@ -1,6 +1,10 @@
---extra-index-url https://download.pytorch.org/whl/cu128
-torch==2.11.0+cu128
-pandas==3.0.1
-matplotlib==3.10.8
-PyYAML==6.0.3
-pytest==9.0.2
+# GPU install (CUDA 12.8 wheel index):
+#   pip install -r requirements-gpu.txt
+#
+# CPU-only install (macOS / machines without CUDA):
+#   pip install torch pandas matplotlib PyYAML pytest
+
+pandas>=2.2,<4
+matplotlib>=3.8,<4
+PyYAML>=6.0,<7
+pytest>=8,<10
