@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 
 from project.engines import amp_checkpoint_engine, amp_engine, baseline_engine, checkpoint_engine
