@@ -1,7 +1,23 @@
+from __future__ import annotations
+
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
+
+MODE_ORDER = ["baseline", "amp", "checkpoint", "amp_checkpoint"]
+MODE_LABELS = {
+    "baseline": "Baseline",
+    "amp": "AMP",
+    "checkpoint": "Checkpointing",
+    "amp_checkpoint": "AMP + Checkpointing",
+}
+MODE_COLORS = {
+    "baseline": "#457b9d",
+    "amp": "#2a6f97",
+    "checkpoint": "#1d3557",
+    "amp_checkpoint": "#e63946",
+}
 
 
 def _save_bar_plot(data: pd.Series, title: str, ylabel: str, output_path: Path) -> None:
@@ -127,6 +143,71 @@ def build_max_batch_plot_data(aggregate: pd.DataFrame) -> pd.DataFrame:
     return plot_data
 
 
+def build_max_batch_summary(aggregate: pd.DataFrame) -> pd.DataFrame:
+    successful_runs = aggregate[aggregate["oom"] == False].copy()
+    rows: list[dict] = []
+
+    for mode in MODE_ORDER:
+        mode_runs = successful_runs[successful_runs["mode"] == mode]
+        if mode_runs.empty:
+            continue
+
+        max_batch = int(mode_runs["batch_size"].max())
+        row = mode_runs[mode_runs["batch_size"] == max_batch].iloc[0]
+        rows.append(
+            {
+                "mode": mode,
+                "label": MODE_LABELS[mode],
+                "max_batch_size": max_batch,
+                "peak_gpu_memory_allocated_mb": row["peak_gpu_memory_allocated_mb"],
+                "average_iteration_time_s": row["average_iteration_time_s"],
+                "throughput_tokens_per_sec": row["throughput_tokens_per_sec"],
+            }
+        )
+
+    return pd.DataFrame(rows)
+
+
+def _save_combined_comparison_plot(summary: pd.DataFrame, output_path: Path) -> None:
+    labels = summary["label"].tolist()
+    colors = [MODE_COLORS[mode] for mode in summary["mode"]]
+    x_positions = list(range(len(summary)))
+
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+    fig.suptitle(
+        "Transformer Training Optimization Benchmark (large config, max successful batch per mode)",
+        fontsize=13,
+        fontweight="bold",
+    )
+
+    metric_specs = [
+        (axes[0, 0], "peak_gpu_memory_allocated_mb", "Peak VRAM (MB)", "{:.0f}"),
+        (axes[0, 1], "average_iteration_time_s", "Iteration time (s)", "{:.2f}"),
+        (axes[1, 0], "throughput_tokens_per_sec", "Throughput (tokens/s)", "{:.0f}"),
+        (axes[1, 1], "max_batch_size", "Max batch size", "{:.0f}"),
+    ]
+
+    for ax, column, ylabel, value_format in metric_specs:
+        values = summary[column].tolist()
+        bars = ax.bar(x_positions, values, color=colors)
+        ax.set_xticks(x_positions, labels, rotation=15, ha="right")
+        ax.set_ylabel(ylabel)
+        ax.grid(axis="y", alpha=0.3)
+        for bar, value in zip(bars, values):
+            ax.annotate(
+                value_format.format(value),
+                (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                textcoords="offset points",
+                xytext=(0, 4),
+                ha="center",
+                fontsize=8,
+            )
+
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150)
+    plt.close(fig)
+
+
 def generate_plots(results_dir: str | Path) -> None:
     results_path = Path(results_dir)
     aggregate = pd.read_csv(results_path / "aggregate.csv")
@@ -161,6 +242,12 @@ def generate_plots(results_dir: str | Path) -> None:
     _save_max_batch_plot(
         max_batch_plot_data,
         output_path=plots_dir / "max_batch_size_comparison.png",
+    )
+
+    summary = build_max_batch_summary(aggregate)
+    _save_combined_comparison_plot(
+        summary,
+        output_path=plots_dir / "mode_comparison_overview.png",
     )
 
 
